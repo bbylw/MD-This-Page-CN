@@ -143,3 +143,7 @@ MIT License
 ## 致谢
 
 Adem Kouki - [GitHub](https://github.com/Ademking)
+
+## 说明
+
+汉化自 [MD-This-Page](https://github.com/Ademking/MD-This-Page) 开源项目。
