@@ -3,7 +3,7 @@
 > 一键把任意网页变成干净、LLM 就绪的 Markdown。  
 > 剥掉噪音，保留结构，随手复制或下载。
 
-![预览标签页：左侧 Markdown，右侧带公式的实时预览](src/assets/preview-tab.png)
+![预览标签页：左侧 Markdown，右侧带公式的实时预览](src/assets/preview-tab.webp)
 
 ## 安装
 
