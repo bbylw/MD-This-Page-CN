@@ -1,1105 +1,664 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MD This Page — 网页即 Markdown</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --ink: #1a1a18;
-            --paper: #f5f3ee;
-            --warm: #ede9e0;
-            --muted: #8a8680;
-            --accent: #c45c3e;
-            --accent-soft: #e8a898;
-            --surface: #ffffff;
-            --border: #dcd8cf;
-            --radius: 18px;
-            --font-display: 'Space Grotesk', sans-serif;
-            --font-body: 'Noto Serif SC', serif;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        html {
-            scroll-behavior: smooth;
-            background: var(--paper);
-        }
-
-        body {
-            font-family: var(--font-body);
-            color: var(--ink);
-            background: var(--paper);
-            line-height: 1.7;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        ::selection {
-            background: var(--accent);
-            color: white;
-        }
-
-        /* Noise texture overlay */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            opacity: 0.025;
-            pointer-events: none;
-            z-index: 9999;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-            background-repeat: repeat;
-            background-size: 256px 256px;
-        }
-
-        /* Reveal animation */
-        @keyframes reveal-up {
-            from { opacity: 0; transform: translateY(40px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes reveal-scale {
-            from { opacity: 0; transform: scale(0.96); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        @keyframes line-grow {
-            from { transform: scaleX(0); }
-            to { transform: scaleX(1); }
-        }
-
-        @keyframes pulse-soft {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-        }
-
-        .reveal {
-            opacity: 0;
-            animation: reveal-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        .reveal-scale {
-            opacity: 0;
-            animation: reveal-scale 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        .d1 { animation-delay: 0.05s; }
-        .d2 { animation-delay: 0.12s; }
-        .d3 { animation-delay: 0.2s; }
-        .d4 { animation-delay: 0.28s; }
-        .d5 { animation-delay: 0.36s; }
-
-        /* Layout */
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 24px;
-        }
-
-        @media (min-width: 768px) {
-            .container { padding: 0 40px; }
-        }
-
-        /* Navigation */
-        nav {
-            position: fixed;
-            top: 0; left: 0; right: 0;
-            z-index: 100;
-            padding: 20px 0;
-            transition: background 0.3s, backdrop-filter 0.3s;
-        }
-
-        nav.scrolled {
-            background: rgba(245, 243, 238, 0.85);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-        }
-
-        nav .container {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .logo {
-            font-family: var(--font-display);
-            font-weight: 700;
-            font-size: 1.1rem;
-            letter-spacing: -0.03em;
-            color: var(--ink);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .logo-dot {
-            width: 8px; height: 8px;
-            background: var(--accent);
-            border-radius: 50%;
-            display: inline-block;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 32px;
-            list-style: none;
-            font-family: var(--font-display);
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-
-        .nav-links a {
-            color: var(--muted);
-            text-decoration: none;
-            position: relative;
-            transition: color 0.3s;
-        }
-
-        .nav-links a::after {
-            content: '';
-            position: absolute;
-            bottom: -4px; left: 0;
-            width: 100%; height: 1.5px;
-            background: var(--accent);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .nav-links a:hover { color: var(--ink); }
-        .nav-links a:hover::after { transform: scaleX(1); }
-
-        .nav-cta {
-            font-family: var(--font-display);
-            font-size: 0.8rem;
-            font-weight: 600;
-            background: var(--ink);
-            color: var(--paper);
-            padding: 10px 20px;
-            border-radius: 100px;
-            text-decoration: none;
-            transition: transform 0.2s, background 0.2s;
-        }
-
-        .nav-cta:hover {
-            transform: scale(1.03);
-            background: var(--accent);
-        }
-
-        @media (max-width: 640px) {
-            .nav-links { display: none; }
-        }
-
-        /* Hero */
-        .hero {
-            min-height: 100dvh;
-            display: grid;
-            grid-template-columns: 1fr;
-            align-items: center;
-            padding: 120px 0 80px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        @media (min-width: 900px) {
-            .hero {
-                grid-template-columns: 1.1fr 0.9fr;
-                gap: 60px;
-                padding: 0;
-            }
-        }
-
-        .hero-text {
-            max-width: 560px;
-        }
-
-        .hero-label {
-            font-family: var(--font-display);
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: var(--accent);
-            margin-bottom: 24px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .hero-label::before {
-            content: '';
-            width: 24px; height: 1.5px;
-            background: var(--accent);
-        }
-
-        h1 {
-            font-family: var(--font-display);
-            font-size: clamp(2.8rem, 6vw, 4.5rem);
-            font-weight: 700;
-            line-height: 1.05;
-            letter-spacing: -0.04em;
-            margin-bottom: 28px;
-        }
-
-        h1 em {
-            font-style: normal;
-            color: var(--accent);
-        }
-
-        .hero-desc {
-            font-size: 1.15rem;
-            color: var(--muted);
-            max-width: 480px;
-            margin-bottom: 40px;
-            line-height: 1.7;
-        }
-
-        .hero-actions {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        .btn-primary {
-            font-family: var(--font-display);
-            font-weight: 600;
-            font-size: 0.9rem;
-            background: var(--ink);
-            color: var(--paper);
-            padding: 14px 28px;
-            border-radius: 100px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            border: none;
-            cursor: pointer;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent);
-            transform: translateY(-2px);
-            box-shadow: 0 12px 32px rgba(196, 92, 62, 0.25);
-        }
-
-        .btn-secondary {
-            font-family: var(--font-display);
-            font-weight: 600;
-            font-size: 0.9rem;
-            background: transparent;
-            color: var(--ink);
-            padding: 14px 28px;
-            border-radius: 100px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border: 1.5px solid var(--border);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            cursor: pointer;
-        }
-
-        .btn-secondary:hover {
-            border-color: var(--ink);
-            background: var(--ink);
-            color: var(--paper);
-            transform: translateY(-2px);
-        }
-
-        .hero-visual {
-            position: relative;
-        }
-
-        .hero-image-wrap {
-            position: relative;
-            border-radius: var(--radius);
-            overflow: hidden;
-            box-shadow: 0 32px 80px rgba(26, 26, 24, 0.12);
-            transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
-            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .hero-image-wrap:hover {
-            transform: perspective(1200px) rotateY(-1deg) rotateX(0deg);
-        }
-
-        .hero-image-wrap img {
-            width: 100%;
-            display: block;
-        }
-
-        .hero-image-badge {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            background: rgba(255,255,255,0.9);
-            backdrop-filter: blur(12px);
-            padding: 8px 16px;
-            border-radius: 100px;
-            font-family: var(--font-display);
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--ink);
-            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-        }
-
-        .hero-stats {
-            position: absolute;
-            bottom: -24px;
-            left: -24px;
-            background: var(--surface);
-            padding: 20px 28px;
-            border-radius: var(--radius);
-            box-shadow: 0 16px 48px rgba(26, 26, 24, 0.08);
-            border: 1px solid var(--border);
-        }
-
-        .hero-stats-value {
-            font-family: var(--font-display);
-            font-size: 1.75rem;
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            line-height: 1;
-        }
-
-        .hero-stats-label {
-            font-family: var(--font-display);
-            font-size: 0.7rem;
-            color: var(--muted);
-            margin-top: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-        }
-
-        @media (max-width: 900px) {
-            .hero-stats { display: none; }
-            .hero-visual { margin-top: 48px; }
-        }
-
-        /* Section headers */
-        .section-header {
-            margin-bottom: 56px;
-        }
-
-        .section-eyebrow {
-            font-family: var(--font-display);
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--accent);
-            margin-bottom: 12px;
-        }
-
-        h2 {
-            font-family: var(--font-display);
-            font-size: clamp(1.8rem, 4vw, 2.6rem);
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            line-height: 1.15;
-            margin-bottom: 16px;
-        }
-
-        .section-desc {
-            color: var(--muted);
-            font-size: 1.05rem;
-            max-width: 540px;
-        }
-
-        /* Divider line */
-        .divider {
-            height: 1px;
-            background: var(--border);
-            margin: 0 auto;
-            max-width: 1200px;
-        }
-
-        /* Why section */
-        .why-section {
-            padding: 100px 0;
-        }
-
-        .bento-grid {
-            display: grid;
-            grid-template-columns: repeat(1, 1fr);
-            gap: 16px;
-        }
-
-        @media (min-width: 640px) {
-            .bento-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (min-width: 900px) {
-            .bento-grid {
-                grid-template-columns: repeat(12, 1fr);
-                grid-auto-rows: minmax(160px, auto);
-            }
-        }
-
-        .bento-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 32px;
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .bento-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 2px;
-            background: var(--accent);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .bento-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 48px rgba(26, 26, 24, 0.06);
-            border-color: #c8c4bb;
-        }
-
-        .bento-card:hover::before {
-            transform: scaleX(1);
-        }
-
-        @media (min-width: 900px) {
-            .bento-card:nth-child(1) { grid-column: span 7; grid-row: span 1; }
-            .bento-card:nth-child(2) { grid-column: span 5; grid-row: span 1; }
-            .bento-card:nth-child(3) { grid-column: span 4; grid-row: span 1; }
-            .bento-card:nth-child(4) { grid-column: span 4; grid-row: span 1; }
-            .bento-card:nth-child(5) { grid-column: span 4; grid-row: span 1; }
-            .bento-card:nth-child(6) { grid-column: span 7; grid-row: span 1; }
-        }
-
-        .bento-card h3 {
-            font-family: var(--font-display);
-            font-size: 1.15rem;
-            font-weight: 600;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .bento-card p {
-            color: var(--muted);
-            font-size: 0.95rem;
-            line-height: 1.65;
-        }
-
-        .card-icon {
-            width: 36px; height: 36px;
-            background: var(--warm);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .card-icon svg {
-            width: 18px; height: 18px;
-            color: var(--accent);
-        }
-
-        /* Features section */
-        .features-section {
-            padding: 100px 0;
-            background: var(--ink);
-            color: var(--paper);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .features-section::before {
-            content: '';
-            position: absolute;
-            top: -50%; right: -20%;
-            width: 600px; height: 600px;
-            background: radial-gradient(circle, rgba(196,92,62,0.08) 0%, transparent 70%);
-            pointer-events: none;
-        }
-
-        .features-section .section-eyebrow { color: var(--accent-soft); }
-        .features-section h2 { color: var(--paper); }
-        .features-section .section-desc { color: rgba(245, 243, 238, 0.6); }
-
-        .features-list {
-            display: grid;
-            grid-template-columns: repeat(1, 1fr);
-            gap: 1px;
-            background: rgba(255,255,255,0.06);
-            border-radius: var(--radius);
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.06);
-        }
-
-        @media (min-width: 640px) {
-            .features-list {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (min-width: 900px) {
-            .features-list {
-                grid-template-columns: repeat(3, 1fr);
-            }
-        }
-
-        .feature-cell {
-            background: var(--ink);
-            padding: 36px 32px;
-            transition: background 0.3s;
-        }
-
-        .feature-cell:hover {
-            background: rgba(255,255,255,0.03);
-        }
-
-        .feature-cell h4 {
-            font-family: var(--font-display);
-            font-size: 1rem;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: var(--paper);
-        }
-
-        .feature-cell p {
-            color: rgba(245, 243, 238, 0.55);
-            font-size: 0.9rem;
-            line-height: 1.6;
-        }
-
-        .feature-num {
-            font-family: var(--font-display);
-            font-size: 0.7rem;
-            font-weight: 700;
-            color: var(--accent);
-            margin-bottom: 16px;
-            display: block;
-            letter-spacing: 0.05em;
-        }
-
-        /* How section */
-        .how-section {
-            padding: 100px 0;
-        }
-
-        .steps {
-            display: flex;
-            flex-direction: column;
-            gap: 0;
-        }
-
-        .step {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 28px;
-            padding: 36px 0;
-            border-bottom: 1px solid var(--border);
-            transition: background 0.3s;
-            position: relative;
-        }
-
-        .step:first-child { padding-top: 0; }
-        .step:last-child { border-bottom: none; padding-bottom: 0; }
-
-        .step::before {
-            content: '';
-            position: absolute;
-            left: 20px; top: 72px; bottom: -36px;
-            width: 1px;
-            background: var(--border);
-        }
-
-        .step:last-child::before { display: none; }
-
-        @media (min-width: 700px) {
-            .step {
-                grid-template-columns: auto 1fr 1fr;
-                align-items: center;
-                gap: 40px;
-            }
-        }
-
-        .step-num-circle {
-            width: 40px; height: 40px;
-            border-radius: 50%;
-            background: var(--ink);
-            color: var(--paper);
-            font-family: var(--font-display);
-            font-weight: 700;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            position: relative;
-            z-index: 1;
-        }
-
-        .step h4 {
-            font-family: var(--font-display);
-            font-size: 1.3rem;
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .step p {
-            color: var(--muted);
-            font-size: 0.95rem;
-        }
-
-        .step-visual {
-            display: none;
-        }
-
-        @media (min-width: 700px) {
-            .step-visual {
-                display: block;
-                background: var(--warm);
-                border-radius: 12px;
-                padding: 16px 20px;
-                font-family: var(--font-display);
-                font-size: 0.8rem;
-                color: var(--muted);
-                text-align: center;
-            }
-        }
-
-        /* Tech section */
-        .tech-section {
-            padding: 100px 0;
-            background: var(--warm);
-        }
-
-        .tech-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
-
-        @media (min-width: 640px) {
-            .tech-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-        }
-
-        @media (min-width: 900px) {
-            .tech-grid {
-                grid-template-columns: repeat(5, 1fr);
-            }
-        }
-
-        .tech-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 28px 20px;
-            text-align: center;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .tech-card:hover {
-            transform: translateY(-3px);
-            border-color: var(--accent);
-            box-shadow: 0 12px 32px rgba(26, 26, 24, 0.06);
-        }
-
-        .tech-card a {
-            font-family: var(--font-display);
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--ink);
-            text-decoration: none;
-        }
-
-        .tech-card p {
-            color: var(--muted);
-            font-size: 0.8rem;
-            margin-top: 4px;
-        }
-
-        /* CTA */
-        .cta-section {
-            padding: 120px 0;
-            text-align: center;
-            position: relative;
-        }
-
-        .cta-section::before {
-            content: '';
-            position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 500px; height: 500px;
-            background: radial-gradient(circle, rgba(196,92,62,0.06) 0%, transparent 70%);
-            pointer-events: none;
-        }
-
-        .cta-section h2 {
-            margin-bottom: 20px;
-        }
-
-        .cta-section p {
-            color: var(--muted);
-            max-width: 460px;
-            margin: 0 auto 36px;
-            font-size: 1.05rem;
-        }
-
-        /* Footer */
-        footer {
-            padding: 48px 0;
-            border-top: 1px solid var(--border);
-            text-align: center;
-        }
-
-        footer p {
-            color: var(--muted);
-            font-size: 0.85rem;
-            font-family: var(--font-display);
-        }
-
-        footer a {
-            color: var(--ink);
-            text-decoration: none;
-            font-weight: 600;
-            position: relative;
-        }
-
-        footer a::after {
-            content: '';
-            position: absolute;
-            bottom: -2px; left: 0;
-            width: 100%; height: 1px;
-            background: var(--accent);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.3s;
-        }
-
-        footer a:hover::after { transform: scaleX(1); }
-
-        /* Scroll animations via IntersectionObserver fallback */
-        .scroll-reveal {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .scroll-reveal.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .stagger-1 { transition-delay: 0.05s; }
-        .stagger-2 { transition-delay: 0.1s; }
-        .stagger-3 { transition-delay: 0.15s; }
-        .stagger-4 { transition-delay: 0.2s; }
-        .stagger-5 { transition-delay: 0.25s; }
-    </style>
-</head>
-<body>
-    <!-- Nav -->
-    <nav id="navbar">
-        <div class="container">
-            <a href="#" class="logo">
-                <span class="logo-dot"></span>
-                MD This Page
-            </a>
-            <ul class="nav-links">
-                <li><a href="#why">优势</a></li>
-                <li><a href="#features">功能</a></li>
-                <li><a href="#howto">使用</a></li>
-                <li><a href="#tech">技术</a></li>
-            </ul>
-            <a href="https://github.com/Ademking/MD-This-Page" class="nav-cta" target="_blank">GitHub</a>
-        </div>
-    </nav>
-
-    <!-- Hero -->
-    <section class="hero container">
-        <div class="hero-text">
-            <div class="hero-label reveal d1">浏览器扩展</div>
-            <h1 class="reveal d2">
-                网页即<br><em>Markdown</em>
-            </h1>
-            <p class="hero-desc reveal d3">
-                一键剥离浏览器噪音，保留内容结构。将任意网页转换为干净、适合 LLM 的 Markdown 文档。
-            </p>
-            <div class="hero-actions reveal d4">
-                <a href="https://chromewebstore.google.com/detail/md-this-page/banfcmclfmmlbkhionmemhibbjedhikm" class="btn-primary" target="_blank">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 2c4.418 0 8.19 2.865 9.541 6.859L12 17.117V2.001zm0 20c-4.418 0-8.19-2.865-9.541-6.859L12 6.883V22zm1.5-10.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
-                    Chrome 安装
-                </a>
-                <a href="https://addons.mozilla.org/en-US/firefox/addon/md-this-page/" class="btn-secondary" target="_blank">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-2h2v2zm0-4h-2V7h2v6zm4 4h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                    Firefox 安装
-                </a>
-            </div>
-        </div>
-        <div class="hero-visual reveal-scale d5">
-            <div class="hero-image-wrap">
-                <img src="https://raw.githubusercontent.com/Ademking/MD-This-Page/main/screenshot.png" alt="MD This Page 界面预览">
-                <div class="hero-image-badge">Alt + M 一键转换</div>
-            </div>
-            <div class="hero-stats">
-                <div class="hero-stats-value">MIT</div>
-                <div class="hero-stats-label">开源协议</div>
-            </div>
-        </div>
-    </section>
-
-    <div class="divider"></div>
-
-    <!-- Why -->
-    <section class="why-section container" id="why">
-        <div class="section-header scroll-reveal">
-            <div class="section-eyebrow">Why Markdown</div>
-            <h2>为 LLM 而生的<br>内容格式</h2>
-            <p class="section-desc">现代大语言模型在处理干净、结构化的 Markdown 时，表现明显优于原始 HTML 或杂乱的网页数据。</p>
-        </div>
-
-        <div class="bento-grid">
-            <div class="bento-card scroll-reveal stagger-1">
-                <h3>
-                    <span class="card-icon">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-                    </span>
-                    更少噪音，更多有效信息
-                </h3>
-                <p>智能移除广告、UI 元素和分散注意力的样板内容，只保留核心知识。</p>
-            </div>
-            <div class="bento-card scroll-reveal stagger-2">
-                <h3>
-                    <span class="card-icon">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>
-                    </span>
-                    更好的结构理解
-                </h3>
-                <p>标题层级、列表和章节以 LLM 易于解读的格式保留，提升理解准确度。</p>
-            </div>
-            <div class="bento-card scroll-reveal stagger-3">
-                <h3>
-                    <span class="card-icon">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    </span>
-                    Token 效率
-                </h3>
-                <p>Markdown 比 HTML 更紧凑，能在有限的上下文窗口中容纳更多有用内容。</p>
-            </div>
-            <div class="bento-card scroll-reveal stagger-4">
-                <h3>
-                    <span class="card-icon">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-                    </span>
-                    提升推理质量
-                </h3>
-                <p>清晰的分层格式让模型更容易总结、提取信息并准确回答问题。</p>
-            </div>
-            <div class="bento-card scroll-reveal stagger-1">
-                <h3>
-                    <span class="card-icon">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </span>
-                    可靠的解析
-                </h3>
-                <p>避免可能让提取管道困惑的深度嵌套或不一致的 DOM 结构。</p>
-            </div>
-            <div class="bento-card scroll-reveal stagger-2">
-                <h3>
-                    <span class="card-icon">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                    </span>
-                    一键复制 / 下载
-                </h3>
-                <p>支持复制到剪贴板、下载 .md 文件，以及复制为提示词用于 AI 工作流。</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- Features -->
-    <section class="features-section" id="features">
-        <div class="container">
-            <div class="section-header scroll-reveal">
-                <div class="section-eyebrow">Features</div>
-                <h2>基于 Mozilla Readability<br>的智能内容提取</h2>
-                <p class="section-desc">从右键菜单到快捷键，从自定义输出到多种导出格式，一切为了高效。</p>
-            </div>
-
-            <div class="features-list scroll-reveal">
-                <div class="feature-cell">
-                    <span class="feature-num">01</span>
-                    <h4>一键转换</h4>
-                    <p>右键菜单或 Alt+M 快捷键，即刻将当前页面转为 Markdown。</p>
-                </div>
-                <div class="feature-cell">
-                    <span class="feature-num">02</span>
-                    <h4>智能提取</h4>
-                    <p>自动隔离主要内容，忽略广告、导航栏与无关元素。</p>
-                </div>
-                <div class="feature-cell">
-                    <span class="feature-num">03</span>
-                    <h4>预览标签页</h4>
-                    <p>在干净的界面中查看、编辑和优化提取结果。</p>
-                </div>
-                <div class="feature-cell">
-                    <span class="feature-num">04</span>
-                    <h4>自定义输出</h4>
-                    <p>按需开关图片、链接、元数据、来源 URL、目录结构。</p>
-                </div>
-                <div class="feature-cell">
-                    <span class="feature-num">05</span>
-                    <h4>导出选项</h4>
-                    <p>复制到剪贴板、下载 .md 文件、复制为 AI 提示词。</p>
-                </div>
-                <div class="feature-cell">
-                    <span class="feature-num">06</span>
-                    <h4>目录生成</h4>
-                    <p>自动生成页面目录，方便快速导航长文档。</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- How -->
-    <section class="how-section container" id="howto">
-        <div class="section-header scroll-reveal">
-            <div class="section-eyebrow">How to Use</div>
-            <h2>三步上手</h2>
-            <p class="section-desc">无需配置，安装即用。最简工作流，最干净的输出。</p>
-        </div>
-
-        <div class="steps scroll-reveal">
-            <div class="step">
-                <div class="step-num-circle">1</div>
-                <div>
-                    <h4>打开任意网页</h4>
-                    <p>浏览你想要转换的文章、文档或博客页面。</p>
-                </div>
-                <div class="step-visual">
-                    支持新闻 · 博客 · 文档 · 论文
-                </div>
-            </div>
-            <div class="step">
-                <div class="step-num-circle">2</div>
-                <div>
-                    <h4>右键点击 → ".MD this page"</h4>
-                    <p>或使用快捷键 <kbd style="font-family:var(--font-display);background:var(--warm);padding:2px 8px;border-radius:6px;font-size:0.85rem;">Alt + M</kbd> 快速触发转换。</p>
-                </div>
-                <div class="step-visual">
-                    快捷键 Alt + M
-                </div>
-            </div>
-            <div class="step">
-                <div class="step-num-circle">3</div>
-                <div>
-                    <h4>获得干净的 Markdown</h4>
-                    <p>在预览标签页中查看、复制或下载转换结果。</p>
-                </div>
-                <div class="step-visual">
-                    复制 · 下载 .md · 复制为提示词
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <div class="divider"></div>
-
-    <!-- Tech -->
-    <section class="tech-section" id="tech">
-        <div class="container">
-            <div class="section-header scroll-reveal">
-                <div class="section-eyebrow">Tech Stack</div>
-                <h2>现代技术栈</h2>
-                <p class="section-desc">使用成熟的开源工具构建，性能优异，可信赖。</p>
-            </div>
-
-            <div class="tech-grid">
-                <div class="tech-card scroll-reveal stagger-1">
-                    <a href="https://plasmo.com/" target="_blank">Plasmo</a>
-                    <p>浏览器扩展框架</p>
-                </div>
-                <div class="tech-card scroll-reveal stagger-2">
-                    <a href="https://reactjs.org/" target="_blank">React</a>
-                    <p>UI 库</p>
-                </div>
-                <div class="tech-card scroll-reveal stagger-3">
-                    <a href="https://tailwindcss.com/" target="_blank">Tailwind CSS</a>
-                    <p>样式框架</p>
-                </div>
-                <div class="tech-card scroll-reveal stagger-4">
-                    <a href="https://github.com/mozilla/readability" target="_blank">Readability</a>
-                    <p>内容提取引擎</p>
-                </div>
-                <div class="tech-card scroll-reveal stagger-5">
-                    <a href="https://github.com/mixmark-io/turndown" target="_blank">Turndown</a>
-                    <p>HTML 转 Markdown</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- CTA -->
-    <section class="cta-section container">
-        <div class="scroll-reveal">
-            <div class="section-eyebrow">Get Started</div>
-            <h2>准备好开始了吗？</h2>
-            <p>安装扩展，让每一次网页浏览都能变成结构化的知识积累。</p>
-            <div class="hero-actions" style="justify-content:center;">
-                <a href="https://chromewebstore.google.com/detail/md-this-page/banfcmclfmmlbkhionmemhibbjedhikm" class="btn-primary" target="_blank">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 2c4.418 0 8.19 2.865 9.541 6.859L12 17.117V2.001zm0 20c-4.418 0-8.19-2.865-9.541-6.859L12 6.883V22zm1.5-10.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
-                    Chrome 商店
-                </a>
-                <a href="https://addons.mozilla.org/en-US/firefox/addon/md-this-page/" class="btn-secondary" target="_blank">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-2h2v2zm0-4h-2V7h2v6zm4 4h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                    Firefox 安装
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer>
-        <div class="container">
-            <p>
-                项目 <a href="https://github.com/Ademking/MD-This-Page" target="_blank">GitHub 仓库</a> · 
-                开源协议 <a href="https://github.com/Ademking/MD-This-Page/blob/main/LICENSE" target="_blank">MIT</a> · 
-                作者 <a href="https://github.com/Ademking" target="_blank">Adem Kouki</a>
-            </p>
-        </div>
-    </footer>
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>.MD this page — 一键把网页变成 Markdown</title>
+    <meta
+      name="description"
+      content="点一下工具栏图标或按 Alt+M，把任意网页变成干净、LLM 就绪的 Markdown：保留标题层级、列表、代码围栏与公式，剥掉导航、广告与样板内容。"
+    />
+    <meta name="theme-color" content="#f3efe4" />
+    <meta property="og:title" content=".MD this page — 一键把网页变成 Markdown" />
+    <meta
+      property="og:description"
+      content="剥离浏览器噪音，保留内容结构。转换在本地完成，结果可以复制、下载，或作为提示词交给 LLM。"
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
-        // Navbar scroll effect
-        const navbar = document.getElementById('navbar');
-        window.addEventListener('scroll', () => {
-            navbar.classList.toggle('scrolled', window.scrollY > 40);
-        });
-
-        // Scroll reveal
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-
-        document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+      document.documentElement.classList.add('js');
     </script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="topbar" data-topbar>
+      <div class="shell topbar__inner">
+        <a class="brand" href="#top">
+          <span class="brand__mark">.MD</span>
+          <span class="brand__name">this page</span>
+        </a>
+        <nav class="topnav" aria-label="页面导航">
+          <a href="#demo">演示</a>
+          <a href="#features">功能</a>
+          <a href="#usage">用法</a>
+          <a href="#platform">平台</a>
+          <a href="#privacy">隐私</a>
+        </nav>
+        <a
+          class="topbar__cta"
+          href="https://chromewebstore.google.com/detail/md-this-page/banfcmclfmmlbkhionmemhibbjedhikm"
+          >安装</a
+        >
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero" id="top">
+        <div class="shell">
+          <div class="hero__head">
+            <p class="eyebrow reveal">浏览器扩展 · v2.0.0 · MIT</p>
+            <h1 class="reveal" style="--d: 1">
+              把任意网页，<br />变成<span class="hero__em">.md</span>
+            </h1>
+            <p class="hero__lede reveal" style="--d: 2">
+              点一下工具栏图标，或按 <kbd>Alt</kbd> +
+              <kbd>M</kbd
+              >。导航、广告、订阅弹窗被剥掉，标题层级、列表、代码围栏与公式都留着——结果可以直接复制、下载，或者当作提示词交给
+              LLM。
+            </p>
+            <div class="hero__actions reveal" style="--d: 3">
+              <a
+                class="store store--solid"
+                href="https://chromewebstore.google.com/detail/md-this-page/banfcmclfmmlbkhionmemhibbjedhikm"
+              >
+                <svg class="store__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z"
+                  />
+                </svg>
+                <span class="store__text"
+                  ><small>浏览器商店</small><strong>Chrome 应用商店</strong></span
+                >
+              </a>
+              <a
+                class="store store--ghost"
+                href="https://addons.mozilla.org/en-US/firefox/addon/md-this-page/"
+              >
+                <svg class="store__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M20.452 3.445a11.002 11.002 0 0 0-2.482-1.908C16.944.997 15.098.093 12.477.032c-.734-.017-1.457.03-2.174.144-.72.114-1.398.292-2.118.56-1.017.377-1.996.975-2.574 1.554.583-.349 1.476-.733 2.55-.992a10.083 10.083 0 0 1 3.729-.167c2.341.34 4.178 1.381 5.48 2.625a8.066 8.066 0 0 1 1.298 1.587c1.468 2.382 1.33 5.376.184 7.142-.85 1.312-2.67 2.544-4.37 2.53-.583-.023-1.438-.152-2.25-.566-2.629-1.343-3.021-4.688-1.118-6.306-.632-.136-1.82.13-2.646 1.363-.742 1.107-.7 2.816-.242 4.028a6.473 6.473 0 0 1-.59-1.895 7.695 7.695 0 0 1 .416-3.845A8.212 8.212 0 0 1 9.45 5.399c.896-1.069 1.908-1.72 2.75-2.005-.54-.471-1.411-.738-2.421-.767C8.31 2.583 6.327 3.061 4.7 4.41a8.148 8.148 0 0 0-1.976 2.414c-.455.836-.691 1.659-.697 1.678.122-1.445.704-2.994 1.248-4.055-.79.413-1.827 1.668-2.41 3.042C.095 9.37-.2 11.608.14 13.989c.966 5.668 5.9 9.982 11.843 9.982C18.62 23.971 24 18.591 24 11.956a11.93 11.93 0 0 0-3.548-8.511z"
+                  />
+                </svg>
+                <span class="store__text"
+                  ><small>附加组件</small><strong>Firefox Add-ons</strong></span
+                >
+              </a>
+            </div>
+            <ul class="hero__facts reveal" style="--d: 4">
+              <li>转换在本地完成</li>
+              <li>没有账号</li>
+              <li>没有全站权限</li>
+            </ul>
+          </div>
+
+          <!-- Conversion bench -->
+          <figure class="bench reveal" style="--d: 5" data-bench>
+            <figcaption class="sr-only">
+              转换演示：左侧是一篇文章在浏览器里的样子，右侧是转换后得到的 Markdown。
+            </figcaption>
+            <div class="bench__bar">
+              <p class="bench__title">
+                <span class="bench__dot" aria-hidden="true"></span>转换演示
+              </p>
+              <div class="seg" role="group" aria-label="切换演示视图">
+                <button class="seg__btn" type="button" data-view="page" aria-pressed="true">
+                  网页
+                </button>
+                <button class="seg__btn" type="button" data-view="md" aria-pressed="false">
+                  .md
+                </button>
+              </div>
+              <button class="bench__replay" type="button" data-replay>重新演示</button>
+            </div>
+
+            <div class="bench__grid" data-mode="page">
+              <div class="pane pane--page">
+                <div class="pane__head">
+                  <span class="pane__label">原网页</span>
+                  <span class="pane__meta">导航 · 广告 · 弹窗 · 页脚</span>
+                </div>
+                <div class="frame">
+                  <div class="frame__bar">
+                    <span class="frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span class="frame__url">example.com/notes/maxwell</span>
+                  </div>
+                  <div class="page" data-page>
+                    <div class="page__nav" data-noise data-tag="导航">
+                      <span class="page__nav-logo">Notes</span>
+                      <span>文档</span><span>博客</span><span>定价</span>
+                      <span class="page__nav-cta">登录</span>
+                    </div>
+                    <div class="page__body">
+                      <h3 class="page__h1">麦克斯韦方程组的两种写法</h3>
+                      <p class="page__meta">Abel · 2026 年 3 月 12 日 · 阅读 6 分钟</p>
+                      <p>把四个方程并排放好，电磁学就变成一张能对照的表。</p>
+                      <div class="page__ad" data-noise data-tag="广告">
+                        广告位 · 推荐阅读：十本改变物理的书
+                      </div>
+                      <h4 class="page__h2">积分形式</h4>
+                      <p>积分形式把场放在闭合面上，读的是穿过这个面的总量。</p>
+                      <ul class="page__list">
+                        <li>高斯定律：电通量对应电荷</li>
+                        <li>法拉第定律：磁通量的变化对应电动势</li>
+                      </ul>
+                      <div class="page__math">∮ E · dA = Q / ε₀</div>
+                      <div class="page__cookie" data-noise data-tag="弹窗">
+                        此页面使用 Cookie 改善阅读体验 <span>接受全部</span>
+                      </div>
+                      <div class="page__foot" data-noise data-tag="页脚">
+                        © 2026 Notes · 订阅 · 隐私 · 招聘
+                      </div>
+                    </div>
+                  </div>
+                  <p class="frame__fade" aria-hidden="true"></p>
+                </div>
+              </div>
+
+              <div class="pane pane--md">
+                <div class="pane__head">
+                  <span class="pane__label">notes.md</span>
+                  <span class="pane__meta" data-md-meta>Markdown</span>
+                </div>
+                <ol class="md" data-md-lines></ol>
+                <div class="md__foot">
+                  <span data-md-stats>17 行</span>
+                  <span>UTF-8</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bench__foot">
+              <p class="bench__status" data-status aria-live="polite">
+                左边是浏览器里的原样，右边是同一篇文章的 Markdown。
+              </p>
+              <p class="bench__hint"><kbd>Alt</kbd> + <kbd>M</kbd> 随时触发</p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 01 Delta -->
+      <section class="section" id="demo">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>01</span>取舍</p>
+            <div>
+              <h2>留下正文，丢掉噪音</h2>
+              <p class="sec-head__desc">
+                提取器先判断这一页的主体在哪里，再把主体按结构重写成
+                Markdown。该丢的东西进不了文件，该留的东西也不会被压成一段流水文字。
+              </p>
+            </div>
+          </header>
+
+          <div class="delta">
+            <div class="delta__lists">
+              <div class="delta__col reveal">
+                <h3 class="delta__title">
+                  <span class="delta__sign delta__sign--keep">+</span>留下来的
+                </h3>
+                <ul class="tokens">
+                  <li><code>#</code> 标题层级</li>
+                  <li><code>-</code> 列表与引用</li>
+                  <li><code>```</code> 代码围栏</li>
+                  <li><code>$$</code> 公式转 LaTeX</li>
+                  <li><code>[]()</code> 链接</li>
+                  <li><code>![]()</code> 图片</li>
+                  <li><code>|</code> 表格</li>
+                </ul>
+                <p class="delta__note">
+                  图片、链接、页面信息、来源 URL 和页面结构树，都能在预览里逐项关掉。
+                </p>
+              </div>
+              <div class="delta__col reveal" style="--d: 1">
+                <h3 class="delta__title">
+                  <span class="delta__sign delta__sign--drop">−</span>没有留下来的
+                </h3>
+                <ul class="tokens tokens--drop">
+                  <li>导航与侧栏</li>
+                  <li>广告与推荐位</li>
+                  <li>Cookie 与订阅弹窗</li>
+                  <li>页脚与评论区</li>
+                  <li>脚本与样式表</li>
+                  <li>相关推荐列表</li>
+                </ul>
+                <p class="delta__note">这些内容不会进入 Markdown，也不占用上下文窗口。</p>
+              </div>
+            </div>
+
+            <div class="readout reveal" style="--d: 2">
+              <div class="readout__head">
+                <span class="readout__label">转换结果 · 演示文章</span>
+                <span class="readout__pill">HTML / Markdown</span>
+              </div>
+              <div class="readout__diff">
+                <p class="diff diff--drop">
+                  <span class="diff__sign">−</span
+                  ><code>&lt;nav class="site-nav"&gt;文档 博客 定价&lt;/nav&gt;</code>
+                </p>
+                <p class="diff diff--drop">
+                  <span class="diff__sign">−</span
+                  ><code>&lt;div class="ad-slot"&gt;广告位&lt;/div&gt;</code>
+                </p>
+                <p class="diff diff--drop">
+                  <span class="diff__sign">−</span
+                  ><code>&lt;div class="cookie-banner"&gt;接受全部&lt;/div&gt;</code>
+                </p>
+                <p class="diff diff--keep">
+                  <span class="diff__sign">+</span><code># 麦克斯韦方程组的两种写法</code>
+                </p>
+                <p class="diff diff--keep">
+                  <span class="diff__sign">+</span><code>## 积分形式</code>
+                </p>
+                <p class="diff diff--keep">
+                  <span class="diff__sign">+</span><code>- 高斯定律：电通量对应电荷</code>
+                </p>
+                <p class="diff diff--keep">
+                  <span class="diff__sign">+</span
+                  ><code>$$\oint \mathbf{E}\cdot d\mathbf{A} = \frac{Q}{\varepsilon_0}$$</code>
+                </p>
+              </div>
+
+              <dl class="readout__stats">
+                <div class="stat">
+                  <dt>HTML 字符</dt>
+                  <dd data-num="html">—</dd>
+                  <span class="stat__bar" aria-hidden="true"><i data-bar="html"></i></span>
+                </div>
+                <div class="stat">
+                  <dt>Markdown 字符</dt>
+                  <dd data-num="md">—</dd>
+                  <span class="stat__bar" aria-hidden="true"><i data-bar="md"></i></span>
+                </div>
+                <div class="stat">
+                  <dt>体积占比</dt>
+                  <dd data-num="ratio">—</dd>
+                  <span class="stat__bar" aria-hidden="true"><i data-bar="ratio"></i></span>
+                </div>
+              </dl>
+              <p class="readout__note">以上面的演示文章为单位统计，空白归一化后取字符数。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 Flow -->
+      <section class="section" id="flow">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>02</span>流程</p>
+            <div>
+              <h2>一次转换，四步</h2>
+              <p class="sec-head__desc">
+                没有常驻脚本，也没有后台抓取。只有你触发的那一刻，提取器才会进入当前标签页。
+              </p>
+            </div>
+          </header>
+
+          <ol class="flow">
+            <li class="flow__step reveal">
+              <span class="flow__num">01</span>
+              <h3>触发</h3>
+              <p>
+                点工具栏图标、右键菜单，或按 Alt+M。这一步之后才注入提取器，用的是一次性标签页权限。
+              </p>
+            </li>
+            <li class="flow__step reveal" style="--d: 1">
+              <span class="flow__num">02</span>
+              <h3>抽取</h3>
+              <p>
+                Defuddle
+                判断这页是不是文章：是就取正文，不是就退回整页可见内容；单页应用会等渲染完再读。
+              </p>
+            </li>
+            <li class="flow__step reveal" style="--d: 2">
+              <span class="flow__num">03</span>
+              <h3>重写</h3>
+              <p>
+                标题、列表、表格、代码块按层级重排；MathML、MathJax、KaTeX 与维基里的公式转成
+                LaTeX。
+              </p>
+            </li>
+            <li class="flow__step reveal" style="--d: 3">
+              <span class="flow__num">04</span>
+              <h3>交给你</h3>
+              <p>
+                预览标签页里分栏对照、改字、看统计，然后复制、作为提示词复制，或下载成 .md 文件。
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 03 Features -->
+      <section class="section" id="features">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>03</span>功能</p>
+            <div>
+              <h2>能做的事，写在一张表上</h2>
+              <p class="sec-head__desc">
+                从触发到导出，每一步都有对应的开关和快捷键——够用，不添乱。
+              </p>
+            </div>
+          </header>
+
+          <ul class="specs">
+            <li class="spec reveal">
+              <span class="spec__num">01</span>
+              <h3>三种触发方式</h3>
+              <p>工具栏图标、右键菜单、Alt+M 快捷键，不离开当前页面。</p>
+            </li>
+            <li class="spec reveal" style="--d: 1">
+              <span class="spec__num">02</span>
+              <h3>正文提取</h3>
+              <p>基于 Defuddle 识别主体；单页应用等渲染完成，正文太少时回退整页。</p>
+            </li>
+            <li class="spec reveal" style="--d: 2">
+              <span class="spec__num">03</span>
+              <h3>公式与代码</h3>
+              <p>公式转 LaTeX 并在预览里渲染，代码块保留围栏与语言标记。</p>
+            </li>
+            <li class="spec reveal">
+              <span class="spec__num">04</span>
+              <h3>预览标签页</h3>
+              <p>分栏、纯 Markdown、纯预览三种布局，明暗主题跟随系统。</p>
+            </li>
+            <li class="spec reveal" style="--d: 1">
+              <span class="spec__num">05</span>
+              <h3>统计与重新提取</h3>
+              <p>实时显示 token、词数与字符数；页面后来加载了内容，点一下重新提取。</p>
+            </li>
+            <li class="spec reveal" style="--d: 2">
+              <span class="spec__num">06</span>
+              <h3>输出开关</h3>
+              <p>图片、链接、页面信息、来源 URL、页面结构树，逐项决定要不要。</p>
+            </li>
+            <li class="spec reveal">
+              <span class="spec__num">07</span>
+              <h3>三种导出</h3>
+              <p>复制到剪贴板、下载 .md 文件、作为提示词复制（包在 markdown 围栏里）。</p>
+            </li>
+            <li class="spec reveal" style="--d: 1">
+              <span class="spec__num">08</span>
+              <h3>快捷操作</h3>
+              <p>右键或点工具栏图标就能直接复制、下载，不必打开新标签页。</p>
+            </li>
+            <li class="spec reveal" style="--d: 2">
+              <span class="spec__num">09</span>
+              <h3>选项与同步</h3>
+              <p>默认开关、一键动作、自动复制与主题，跟着浏览器账号走。</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 04 Preview tab -->
+      <section class="section" id="preview">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>04</span>预览</p>
+            <div>
+              <h2>转换和定稿，在同一个标签页里</h2>
+              <p class="sec-head__desc">
+                左边是 Markdown 源文，右边是带公式的渲染结果。改完直接复制或下载，不用来回切换。
+              </p>
+            </div>
+          </header>
+
+          <div class="showcase">
+            <figure class="shot reveal">
+              <div class="shot__frame">
+                <div class="shot__bar">
+                  <span class="frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="shot__title">预览标签页</span>
+                  <span class="shot__meta">Split</span>
+                </div>
+                <img
+                  src="/src/assets/preview-tab.png"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                  alt="预览标签页：左侧为 Markdown 源文，右侧为实时渲染的预览，顶部有复制、作为提示词复制、下载与输出开关，以及 token、词数、字符数统计。"
+                />
+              </div>
+            </figure>
+
+            <ul class="shot-notes">
+              <li class="reveal">
+                <span class="shot-notes__key">布局</span>
+                <p>分栏、纯 Markdown、纯预览，一键切换。</p>
+              </li>
+              <li class="reveal" style="--d: 1">
+                <span class="shot-notes__key">统计</span>
+                <p>顶部实时显示 token、词数与字符数，估算上下文成本。</p>
+              </li>
+              <li class="reveal" style="--d: 2">
+                <span class="shot-notes__key"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd></span>
+                <p>
+                  保存成 .md；<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> +
+                  <kbd>C</kbd> 复制全文。
+                </p>
+              </li>
+              <li class="reveal" style="--d: 3">
+                <span class="shot-notes__key">重新提取</span>
+                <p>页面后来又加载了内容，重新点一次就能补上。</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 Usage -->
+      <section class="section" id="usage">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>05</span>用法</p>
+            <div>
+              <h2>三步，从一个网址到一个文件</h2>
+              <p class="sec-head__desc">不用配置。装上之后，第一次右键就能拿到结果。</p>
+            </div>
+          </header>
+
+          <ol class="steps">
+            <li class="step reveal">
+              <span class="step__num">第一步</span>
+              <h3>打开任意网页</h3>
+              <p>文章、文档、论文、博客都行。等页面把正文渲染出来，再动手。</p>
+              <div class="mock mock--browser" aria-hidden="true">
+                <span class="frame__dots"><i></i><i></i><i></i></span>
+                <span class="mock__url">example.com/notes</span>
+                <span class="mock__action">.MD</span>
+              </div>
+            </li>
+            <li class="step reveal" style="--d: 1">
+              <span class="step__num">第二步</span>
+              <h3>点图标、右键，或按 Alt+M</h3>
+              <p>打开预览标签页慢慢改，或者直接跑一次快捷操作。</p>
+              <div class="mock mock--menu" aria-hidden="true">
+                <span class="mock__row"><b>打开预览标签页</b></span>
+                <span class="mock__row">复制 Markdown</span>
+                <span class="mock__row">作为提示词复制</span>
+                <span class="mock__row">下载 .MD</span>
+              </div>
+            </li>
+            <li class="step reveal" style="--d: 2">
+              <span class="step__num">第三步</span>
+              <h3>复制，或者收进文件</h3>
+              <p>粘进笔记、丢给模型，或者存成 .md 归档，随你。</p>
+              <div class="mock mock--export" aria-hidden="true">
+                <span class="mock__chip">复制</span>
+                <span class="mock__chip">作为提示词复制</span>
+                <span class="mock__file">notes.md</span>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 06 Platform -->
+      <section class="section" id="platform">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>06</span>平台</p>
+            <div>
+              <h2>能在哪些浏览器里用</h2>
+              <p class="sec-head__desc">商店版本一条命令都不用敲；想自己打包，也能拿到压缩包。</p>
+            </div>
+          </header>
+
+          <ul class="platforms reveal">
+            <li>
+              <span class="platforms__name">Chrome · Edge · Brave · Opera · Vivaldi</span>
+              <span class="platforms__note">Chrome 应用商店</span>
+              <span class="tag tag--ok">可用</span>
+            </li>
+            <li>
+              <span class="platforms__name">Arc</span>
+              <span class="platforms__note">新标签被拦下时，预览改用弹窗打开</span>
+              <span class="tag tag--ok">可用</span>
+            </li>
+            <li>
+              <span class="platforms__name">Firefox · Zen 及其他 Gecko 浏览器</span>
+              <span class="platforms__note">Firefox Add-ons</span>
+              <span class="tag tag--ok">可用</span>
+            </li>
+            <li>
+              <span class="platforms__name">Safari（macOS）</span>
+              <span class="platforms__note">需要 Mac 与 Xcode 自行构建</span>
+              <span class="tag">自行构建</span>
+            </li>
+          </ul>
+
+          <div class="limits reveal">
+            <div class="limits__text">
+              <h3>有几件事它做不到</h3>
+              <ul class="limits__list">
+                <li>
+                  浏览器不允许扩展读取自己的内部页面：<code>chrome://</code>、<code>about:</code>、扩展商店和内置
+                  PDF 阅读器都转换不了。
+                </li>
+                <li>本地 <code>file://</code> 页面要先在扩展详情里打开「允许访问文件网址」。</li>
+                <li>登录墙后面的正文，得先让页面自己显示出来。</li>
+              </ul>
+            </div>
+            <div class="limits__code">
+              <p class="limits__code-label">Safari 版本</p>
+              <pre><code>pnpm install &amp;&amp; pnpm build:safari
+xcrun safari-web-extension-converter \
+  build/safari-mv3-prod \
+  --project-location MDThisPage-Safari \
+  --app-name MDThisPage \
+  --bundle-identifier com.local.md-this-page \
+  --no-prompt</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 Privacy -->
+      <section class="section" id="privacy">
+        <div class="shell">
+          <header class="sec-head reveal">
+            <p class="sec-head__index"><span>07</span>隐私</p>
+            <div>
+              <h2>它只在你开口时读页面</h2>
+              <p class="sec-head__desc">
+                没有常驻内容脚本，也没有每次浏览都上报的统计。提取器只进入你点的那一个标签页，内容留在本机。
+              </p>
+            </div>
+          </header>
+
+          <dl class="perms">
+            <div class="perm reveal">
+              <dt><code>activeTab</code></dt>
+              <dd>只在你触发时拿到当前标签页的临时访问权，没有全站主机权限。</dd>
+            </div>
+            <div class="perm reveal" style="--d: 1">
+              <dt><code>scripting</code></dt>
+              <dd>按需把提取器注入这个标签页，用完即止。</dd>
+            </div>
+            <div class="perm reveal">
+              <dt><code>contextMenus</code></dt>
+              <dd>右键菜单里的那几项操作。</dd>
+            </div>
+            <div class="perm reveal" style="--d: 1">
+              <dt><code>storage</code></dt>
+              <dd>保存你的偏好设置，以及交给预览标签页的那次转换结果。</dd>
+            </div>
+            <div class="perm reveal">
+              <dt><code>clipboardWrite</code></dt>
+              <dd>快捷操作直接复制 Markdown 时需要。</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Install -->
+      <section class="cta" id="install">
+        <span class="cta__mark" aria-hidden="true">.md</span>
+        <div class="shell cta__inner">
+          <p class="eyebrow eyebrow--light">安装</p>
+          <h2 class="reveal">装进工具栏，<br />下次读长文就顺手了</h2>
+          <p class="cta__lede reveal" style="--d: 1">
+            商店装，或者从压缩包手动加载。装好之后，第一次点图标就有结果。
+          </p>
+          <div class="cta__actions reveal" style="--d: 2">
+            <a
+              class="store store--light"
+              href="https://chromewebstore.google.com/detail/md-this-page/banfcmclfmmlbkhionmemhibbjedhikm"
+            >
+              <svg class="store__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z"
+                />
+              </svg>
+              <span class="store__text"
+                ><small>浏览器商店</small><strong>Chrome 应用商店</strong></span
+              >
+            </a>
+            <a
+              class="store store--light-outline"
+              href="https://addons.mozilla.org/en-US/firefox/addon/md-this-page/"
+            >
+              <svg class="store__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M20.452 3.445a11.002 11.002 0 0 0-2.482-1.908C16.944.997 15.098.093 12.477.032c-.734-.017-1.457.03-2.174.144-.72.114-1.398.292-2.118.56-1.017.377-1.996.975-2.574 1.554.583-.349 1.476-.733 2.55-.992a10.083 10.083 0 0 1 3.729-.167c2.341.34 4.178 1.381 5.48 2.625a8.066 8.066 0 0 1 1.298 1.587c1.468 2.382 1.33 5.376.184 7.142-.85 1.312-2.67 2.544-4.37 2.53-.583-.023-1.438-.152-2.25-.566-2.629-1.343-3.021-4.688-1.118-6.306-.632-.136-1.82.13-2.646 1.363-.742 1.107-.7 2.816-.242 4.028a6.473 6.473 0 0 1-.59-1.895 7.695 7.695 0 0 1 .416-3.845A8.212 8.212 0 0 1 9.45 5.399c.896-1.069 1.908-1.72 2.75-2.005-.54-.471-1.411-.738-2.421-.767C8.31 2.583 6.327 3.061 4.7 4.41a8.148 8.148 0 0 0-1.976 2.414c-.455.836-.691 1.659-.697 1.678.122-1.445.704-2.994 1.248-4.055-.79.413-1.827 1.668-2.41 3.042C.095 9.37-.2 11.608.14 13.989c.966 5.668 5.9 9.982 11.843 9.982C18.62 23.971 24 18.591 24 11.956a11.93 11.93 0 0 0-3.548-8.511z"
+                />
+              </svg>
+              <span class="store__text"
+                ><small>附加组件</small><strong>Firefox Add-ons</strong></span
+              >
+            </a>
+          </div>
+          <p class="cta__links reveal" style="--d: 3">
+            <a href="https://github.com/Ademking/MD-This-Page/releases/latest">版本发布</a>
+            <a href="https://github.com/Ademking/MD-This-Page#getting-started">从源码构建</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell footer__inner">
+        <p class="footer__brand"><span>.MD</span> this page</p>
+        <nav class="footer__links" aria-label="相关链接">
+          <a href="https://github.com/Ademking/MD-This-Page">GitHub 源码</a>
+          <a href="https://github.com/Ademking/MD-This-Page/releases">版本发布</a>
+          <a href="https://github.com/Ademking/MD-This-Page/blob/main/LICENSE">MIT 许可</a>
+          <a href="https://github.com/Ademking">Adem Kouki</a>
+        </nav>
+        <p class="footer__meta">v2.0.0 · 转换在浏览器里完成</p>
+      </div>
+    </footer>
+  </body>
 </html>
